@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Boulder Dodge — First Person</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:#e8d8c0;
+    font-family:'Courier New',ui-monospace,monospace;cursor:none;}
+  canvas{display:block}
+
+  /* HUD */
+  .hud{position:fixed;inset:0;pointer-events:none;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;color:#e8c4a0;
+    text-shadow: 2px 2px 0 #000, 0 0 12px rgba(180,40,40,.5);}
+  .top{position:absolute;left:0;right:0;top:0;padding:18px 24px;
+    display:flex;justify-content:space-between;align-items:flex-start;}
+  .stat{display:flex;align-items:center;gap:8px;background:rgba(10,5,15,.7);
+    padding:8px 14px;border:2px solid #5c1a1a;font-size:14px;}
+  .right{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+  .right .row{display:flex;gap:8px;}
+
+  .coin-icon{width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(ellipse at 35% 35%,#fff3a8,#ffd048 55%,#8a4a06);
+    box-shadow:0 0 8px rgba(255,210,90,.5);}
+
+  .hearts{gap:3px;padding:6px 10px;}
+  .heart{width:14px;height:13px;display:inline-block;
+    background:linear-gradient(180deg,#ff3a3a,#8a0a0a);
+    clip-path: polygon(50% 100%, 0 35%, 15% 8%, 50% 25%, 85% 8%, 100% 35%);
+    filter: drop-shadow(2px 2px 0 #000);}
+  .heart.empty{background:#2a0a0a;filter:drop-shadow(2px 2px 0 #000) brightness(.5);}
+
+  /* crosshair / reticle */
+  .reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:14px;height:14px;}
+  .reticle::before,.reticle::after{content:'';position:absolute;background:#e8c4a0;
+    box-shadow:0 0 0 1px #000;}
+  .reticle::before{left:6px;top:0;width:2px;height:14px;}
+  .reticle::after{top:6px;left:0;height:2px;width:14px;}
+
+  /* hint prompts */
+  .hint{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);
+    background:rgba(10,5,15,.85);border:2px solid #8a1a1a;padding:8px 16px;
+    font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+    opacity:0;transition:opacity .2s;}
+  .hint.show{opacity:1}
+  .hint kbd{background:#8a1a1a;color:#fff;padding:3px 9px;font-family:inherit;
+    font-weight:900;margin:0 2px;}
+
+  /* hotbar */
+  .hotbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+    display:flex;gap:8px;}
+  .slot{width:46px;height:46px;background:rgba(10,5,15,.75);border:2px solid #5c1a1a;
+    display:none;align-items:center;justify-content:center;position:relative;
+    box-shadow:0 0 0 2px #000, 0 0 14px rgba(180,40,40,.35);}
+  .slot.on{display:flex;}
+  .slot.equipped{border-color:#d44a2a;box-shadow:0 0 0 2px #000, 0 0 14px rgba(220,90,40,.7);}
+  .slot .key{position:absolute;right:-2px;bottom:-2px;font-size:9px;
+    background:#8a1a1a;color:#fff;padding:1px 4px;border:1px solid #000;
+    letter-spacing:.05em;}
+
+  /* damage vignette */
+  .damage-vig{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 35%, rgba(180,20,20,.7) 100%);
+    opacity:0;transition:opacity .25s;mix-blend-mode:screen;}
+  .damage-vig.show{opacity:1;}
+
+  /* shop overlay */
+  .shop{position:fixed;inset:0;display:none;place-items:center;z-index:20;
+    background:rgba(8,4,12,.85);}
+  .shop.open{display:grid}
+  .shop-card{background:#15090f;padding:30px 40px;width:560px;max-width:92%;
+    border:3px solid #8a1a1a;color:#e8c4a0;position:relative;
+    box-shadow:0 0 0 6px #000, 0 0 60px rgba(180,40,40,.4);}
+  .shop-card h2{color:#d44a2a;letter-spacing:.22em;text-transform:uppercase;
+    margin:0 0 4px;font-size:30px;text-shadow:3px 3px 0 #000;}
+  .shop-card .subtitle{opacity:.7;font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;margin-bottom:16px;color:#a89070;}
+  .shop-coins{position:absolute;right:24px;top:24px;display:flex;align-items:center;
+    gap:8px;background:#0a0510;border:2px solid #8a1a1a;padding:6px 12px;font-weight:700;}
+  .upgrade{display:grid;grid-template-columns:54px 1fr auto;gap:14px;align-items:center;
+    padding:10px;background:#0a0510;border:2px solid #3a1010;margin-bottom:8px;}
+  .upgrade .ico{width:54px;height:54px;display:grid;place-items:center;
+    background:#1a0a14;border:2px solid #5c1a1a;color:#ffb39a;}
+  .upgrade .name{font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+    font-size:14px;color:#e8c4a0;}
+  .upgrade .desc{font-size:11px;letter-spacing:.04em;color:#a89070;line-height:1.5;}
+  .upgrade .lvl{font-size:10px;color:#7a6a5a;letter-spacing:.18em;
+    text-transform:uppercase;margin-top:3px;}
+  .upgrade .lvl .pip{display:inline-block;width:8px;height:8px;background:#3a1010;
+    margin:0 1px;border:1px solid #2a0808;}
+  .upgrade .lvl .pip.on{background:#d44a2a;}
+  .buy{border:none;cursor:pointer;font-family:inherit;font-weight:900;
+    letter-spacing:.12em;text-transform:uppercase;background:#d44a2a;color:#fff;
+    padding:9px 13px;font-size:11px;box-shadow:0 4px 0 #5c1a1a;
+    display:flex;align-items:center;gap:6px;}
+  .buy:disabled{background:#3a2020;color:#6a5a4a;cursor:not-allowed;
+    box-shadow:0 4px 0 #1a0a0a;}
+  .buy.maxed{background:#5a2c5c;color:#ffd9f0;box-shadow:0 4px 0 #2a1030;}
+  .shop-foot{margin-top:12px;color:#8a6a4a;font-size:11px;
+    letter-spacing:.14em;text-transform:uppercase;}
+  .shop-foot kbd{background:#8a1a1a;color:#fff;padding:2px 8px;
+    font-family:inherit;font-weight:900;}
+
+  /* start menu */
+  .start{position:fixed;inset:0;display:grid;place-items:center;z-index:25;
+    background:radial-gradient(ellipse at center, #1a0814 0%, #000 80%);}
+  .start.hide{display:none;}
+  .start-card{background:#15090f;padding:30px 50px;text-align:center;
+    border:3px solid #8a1a1a;color:#e8c4a0;
+    box-shadow:0 0 0 6px #000, 0 0 80px rgba(180,40,40,.5);}
+  .start-card h1{font-size:46px;letter-spacing:.18em;text-transform:uppercase;
+    color:#d44a2a;text-shadow:4px 4px 0 #000, 0 0 24px rgba(220,80,40,.7);
+    margin-bottom:6px;}
+  .start-card .sub{color:#a89070;font-size:12px;letter-spacing:.32em;
+    text-transform:uppercase;margin-bottom:18px;}
+  .start-card p{margin:0 0 18px;line-height:1.7;font-size:13px;
+    letter-spacing:.06em;color:#a89070;}
+  .keys{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;
+    margin-bottom:20px;font-size:11px;letter-spacing:.1em;color:#a89070;}
+  .keys span{display:inline-flex;align-items:center;gap:4px;}
+  .keys kbd{background:#8a1a1a;color:#fff;padding:3px 8px;font-family:inherit;
+    font-weight:900;box-shadow:0 3px 0 #3a0606;font-size:11px;}
+  .start-card button{border:none;cursor:pointer;font-family:inherit;
+    font-weight:900;letter-spacing:.18em;text-transform:uppercase;
+    background:#d44a2a;color:#fff;padding:14px 40px;font-size:14px;
+    box-shadow:0 5px 0 #5c1a1a;}
+  .start-card button:hover{transform:translateY(-1px);}
+
+  /* respawn flash */
+  .death-overlay{position:fixed;inset:0;background:#000;opacity:0;
+    pointer-events:none;z-index:18;transition:opacity .3s;}
+  .death-overlay.show{opacity:1;}
+  .death-overlay .msg{position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);color:#d44a2a;font-size:42px;
+    letter-spacing:.3em;text-transform:uppercase;font-weight:900;
+    text-shadow:4px 4px 0 #000;text-align:center;}
+  .death-overlay .msg .small{display:block;font-size:14px;color:#a89070;
+    letter-spacing:.18em;margin-top:14px;}
+
+  /* coin pop */
+  .pop{position:absolute;pointer-events:none;font-weight:900;color:#ffd24a;
+    text-shadow:2px 2px 0 #000;font-size:20px;letter-spacing:.12em;
+    animation:pop 1.2s ease-out forwards;}
+  .pop.bad{color:#ff5a3a;}
+  @keyframes pop{0%{transform:translate(-50%,0);opacity:0}
+    20%{opacity:1}100%{transform:translate(-50%,-80px);opacity:0}}
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="top">
+      <div class="stat"><span class="coin-icon"></span><span>×&nbsp;<span id="coins">0</span></span></div>
+      <div class="right">
+        <div class="row">
+          <div class="stat hearts" id="hearts"></div>
+        </div>
+        <div class="row" style="display:none">
+          <div class="stat">Best&nbsp;<span id="best">0</span></div>
+          <span id="dodged" style="display:none">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reticle"></div>
+    <div class="hint" id="hint">Walk through the doorway to enter</div>
+    <div class="damage-vig" id="dmg-vig"></div>
+
+    <div class="hotbar" id="hotbar">
+      <div class="slot" id="slot-sword">
+        <svg viewBox="0 0 24 24" width="28" height="28">
+          <polygon points="12,2 14,16 12,22 10,16" fill="#dcdce0" stroke="#222" stroke-width="1"/>
+          <rect x="7" y="15" width="10" height="2" fill="#6a3a1a"/>
+          <rect x="11" y="17" width="2" height="4" fill="#6a3a1a"/>
+        </svg>
+        <span class="key">1</span>
+      </div>
+      <div class="slot" id="slot-shield">
+        <svg viewBox="0 0 24 24" width="28" height="28">
+          <path d="M12 3 L20 6 L20 13 Q20 19 12 22 Q4 19 4 13 L4 6 Z"
+            fill="#7a5a3a" stroke="#222" stroke-width="1"/>
+          <path d="M12 6 L17 8 L17 13 Q17 17 12 19 Q7 17 7 13 L7 8 Z"
+            fill="#a8895a" stroke="#222" stroke-width=".5"/>
+        </svg>
+        <span class="key">2</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pops" style="position:fixed;inset:0;pointer-events:none;z-index:5;"></div>
+
+  <!-- shop -->
+  <div class="shop" id="shop">
+    <div class="shop-card">
+      <div class="shop-coins"><span class="coin-icon"></span><span id="shop-coins">0</span></div>
+      <h2>The Shop</h2>
+      <div class="subtitle">Trade souls for power</div>
+
+      <div class="upgrade" data-key="jump">
+        <div class="ico">↑</div>
+        <div>
+          <div class="name">Jump Boost</div>
+          <div class="desc">Leap higher to clear oncoming stones.</div>
+          <div class="lvl" data-lvl></div>
+        </div>
+        <button class="buy" data-buy="jump"></button>
+      </div>
+
+      <div class="upgrade" data-key="speed">
+        <div class="ico">»</div>
+        <div>
+          <div class="name">Ultra Speed</div>
+          <div class="desc">Move faster across the haunted plain.</div>
+          <div class="lvl" data-lvl></div>
+        </div>
+        <button class="buy" data-buy="speed"></button>
+      </div>
+
+      <div class="upgrade" data-key="tiny">
+        <div class="ico">▼</div>
+        <div>
+          <div class="name">Tiny Size</div>
+          <div class="desc">Shrink your hitbox.</div>
+          <div class="lvl" data-lvl></div>
+        </div>
+        <button class="buy" data-buy="tiny"></button>
+      </div>
+
+      <div class="upgrade" data-key="sword">
+        <div class="ico">⚔</div>
+        <div>
+          <div class="name">Iron Sword</div>
+          <div class="desc">Slash goblins. Press <kbd style="background:#8a1a1a;color:#fff;padding:1px 5px;">1</kbd> to equip, click to swing.</div>
+          <div class="lvl" data-lvl></div>
+        </div>
+        <button class="buy" data-buy="sword"></button>
+      </div>
+
+      <div class="upgrade" data-key="shield">
+        <div class="ico">⛨</div>
+        <div>
+          <div class="name">Oak Shield</div>
+          <div class="desc">Block hits. Press <kbd style="background:#8a1a1a;color:#fff;padding:1px 5px;">2</kbd> to equip, hold right-click to block.</div>
+          <div class="lvl" data-lvl></div>
+        </div>
+        <button class="buy" data-buy="shield"></button>
+      </div>
+
+      <div class="shop-foot">Press <kbd>Esc</kbd> to leave &nbsp;·&nbsp; <button id="shop-leave" style="border:none;cursor:pointer;font-family:inherit;font-weight:900;letter-spacing:.12em;text-transform:uppercase;background:#8a1a1a;color:#fff;padding:7px 16px;font-size:11px;box-shadow:0 4px 0 #3a0606;">Leave</button></div>
+    </div>
+  </div>
+
+  <div class="death-overlay" id="death">
+    <div class="msg">Crushed<span class="small">Respawning…</span></div>
+  </div>
+
+  <div class="start" id="start">
+    <div class="start-card">
+      <h1>Boulder<br/>Dodge</h1>
+      <div class="sub">First Person · Haunted Hill</div>
+      <p>Stones roll down the cursed slope.<br/>
+        Dodge them, collect souls, trade for power at the crooked shop.</p>
+      <div class="keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>Mouse</kbd> Look</span>
+        <span><kbd>Click</kbd> Swing</span>
+        <span><kbd>RMB</kbd> Block</span>
+        <span><kbd>E</kbd> Shop</span>
+      </div>
+      <button id="begin">Enter the Hill</button>
+    </div>
+  </div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module" src="boulderDodge.js"></script>
+</body>
+</html>

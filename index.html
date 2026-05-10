@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Team Kimchi — Games</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:'Courier New',ui-monospace,monospace;
+    background:#08060a;color:#e8d8c0;overflow:hidden;}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,#1a0a14 0%,#000 80%);
+    padding:40px 20px;}
+  h1{font-size:54px;letter-spacing:.18em;text-transform:uppercase;
+    color:#d44a2a;text-shadow:4px 4px 0 #000,0 0 30px rgba(220,80,40,.6);
+    margin-bottom:6px;line-height:1;text-align:center;}
+  .sub{color:#7888a8;font-size:13px;letter-spacing:.32em;text-transform:uppercase;
+    margin-bottom:42px;text-align:center;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:24px;max-width:840px;width:100%;}
+  a.card{display:block;padding:30px 28px;text-decoration:none;color:inherit;
+    border:3px solid #5c1a1a;background:#15090f;
+    box-shadow:0 0 0 4px #000,0 8px 0 #3a0606;
+    transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden;}
+  a.card:hover{transform:translate(-2px,-4px);
+    box-shadow:0 0 0 4px #000,0 12px 0 #3a0606,0 0 40px rgba(220,80,40,.3);}
+  a.card.cool{border-color:#2a4870;box-shadow:0 0 0 4px #000,0 8px 0 #1a2c5c;}
+  a.card.cool:hover{box-shadow:0 0 0 4px #000,0 12px 0 #1a2c5c,0 0 40px rgba(80,130,210,.3);}
+  .card h2{font-size:28px;letter-spacing:.16em;text-transform:uppercase;
+    margin-bottom:8px;text-shadow:3px 3px 0 #000;color:#e8c4a0;}
+  .card.cool h2{color:#7aa6dc;}
+  .card .tag{font-size:10px;letter-spacing:.28em;text-transform:uppercase;
+    color:#a89070;margin-bottom:16px;}
+  .card.cool .tag{color:#7888a8;}
+  .card p{font-size:13px;line-height:1.7;color:#b89878;letter-spacing:.04em;
+    margin-bottom:18px;}
+  .card.cool p{color:#90a0c0;}
+  .play{display:inline-block;font-weight:900;letter-spacing:.18em;
+    text-transform:uppercase;background:#d44a2a;color:#fff;
+    padding:10px 22px;font-size:12px;}
+  .card.cool .play{background:#4a6aaa;}
+  .glyph{position:absolute;right:-20px;bottom:-30px;font-size:160px;
+    opacity:.06;font-weight:900;letter-spacing:-.05em;}
+  footer{margin-top:40px;color:#5a4a3a;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;text-align:center;}
+</style>
+</head>
+<body>
+  <h1>Team Kimchi</h1>
+  <div class="sub">Two First-Person Games</div>
+
+  <div class="grid">
+    <a class="card" href="boulderDodge/boulderDodge.html">
+      <div class="glyph">●</div>
+      <h2>Boulder Dodge</h2>
+      <div class="tag">Haunted Hill · Arcade</div>
+      <p>Stones roll down the cursed slope. Dodge them, collect souls, trade for power at the crooked shop.</p>
+      <span class="play">Play ▸</span>
+    </a>
+
+    <a class="card cool" href="nightfallManor/nightfallManor.html">
+      <div class="glyph">⌂</div>
+      <h2>Nightfall Manor</h2>
+      <div class="tag">Escape · Stealth</div>
+      <p>The door is locked. Three keys are hidden through the rooms. Don't let the resident catch you.</p>
+      <span class="play">Play ▸</span>
+    </a>
+  </div>
+
+  <footer>Use WASD · Arrows · Mouse</footer>
+</body>
+</html>

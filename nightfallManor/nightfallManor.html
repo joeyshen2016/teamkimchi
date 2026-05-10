@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Nightfall Manor — First Person Escape</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:#cfd8e8;
+    font-family:'Courier New',ui-monospace,monospace;cursor:none;}
+  canvas{display:block}
+
+  /* HUD */
+  .hud{position:fixed;inset:0;pointer-events:none;font-weight:700;
+    letter-spacing:.18em;text-transform:uppercase;color:#b6c4dc;
+    text-shadow: 2px 2px 0 #000, 0 0 12px rgba(70,110,180,.5);}
+  .top{position:absolute;left:0;right:0;top:0;padding:18px 24px;
+    display:flex;justify-content:space-between;align-items:flex-start;}
+  .stat{display:flex;align-items:center;gap:8px;background:rgba(6,10,22,.78);
+    padding:8px 14px;border:2px solid #2a4870;font-size:14px;}
+  .right{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+
+  .key-icon{width:16px;height:10px;display:inline-block;position:relative;}
+  .key-icon::before{content:'';position:absolute;left:0;top:1px;width:8px;height:8px;
+    border:2px solid #ffd770;border-radius:50%;}
+  .key-icon::after{content:'';position:absolute;left:8px;top:4px;width:8px;height:2px;
+    background:#ffd770;box-shadow:6px -2px 0 #ffd770, 6px 2px 0 #ffd770;}
+
+  .hearts{gap:3px;padding:6px 10px;}
+  .heart{width:14px;height:13px;display:inline-block;
+    background:linear-gradient(180deg,#ff4a6a,#8a0a2a);
+    clip-path: polygon(50% 100%, 0 35%, 15% 8%, 50% 25%, 85% 8%, 100% 35%);
+    filter: drop-shadow(2px 2px 0 #000);}
+  .heart.empty{background:#1a0a1a;filter:drop-shadow(2px 2px 0 #000) brightness(.5);}
+
+  .noise-wrap{display:flex;align-items:center;gap:8px;padding:8px 14px;
+    background:rgba(6,10,22,.78);border:2px solid #2a4870;font-size:11px;}
+  .noise-bar{width:120px;height:8px;background:#0a1428;border:1px solid #1a2848;
+    position:relative;overflow:hidden;}
+  .noise-fill{position:absolute;left:0;top:0;bottom:0;width:0%;
+    background:linear-gradient(90deg,#4a8aaa,#d44a4a);transition:width .15s;}
+
+  /* crosshair */
+  .reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:14px;height:14px;}
+  .reticle::before,.reticle::after{content:'';position:absolute;background:#b6c4dc;
+    box-shadow:0 0 0 1px #000;}
+  .reticle::before{left:6px;top:0;width:2px;height:14px;}
+  .reticle::after{top:6px;left:0;height:2px;width:14px;}
+
+  /* hint prompts */
+  .hint{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);
+    background:rgba(6,10,22,.88);border:2px solid #4a6aaa;padding:8px 16px;
+    font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+    opacity:0;transition:opacity .2s;white-space:nowrap;}
+  .hint.show{opacity:1}
+  .hint kbd{background:#4a6aaa;color:#fff;padding:3px 9px;font-family:inherit;
+    font-weight:900;margin:0 2px;}
+
+  /* hidden indicator */
+  .hidden-ind{position:absolute;left:50%;top:60px;transform:translateX(-50%);
+    background:rgba(6,10,22,.88);border:2px solid #6a4aaa;padding:8px 16px;
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#c8b8e8;
+    display:none;}
+  .hidden-ind.show{display:block;}
+
+  /* hotbar */
+  .hotbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+    display:flex;gap:8px;}
+  .slot{width:46px;height:46px;background:rgba(6,10,22,.78);border:2px solid #2a4870;
+    display:flex;align-items:center;justify-content:center;position:relative;
+    box-shadow:0 0 0 2px #000, 0 0 14px rgba(70,110,180,.3);}
+  .slot.equipped{border-color:#7aa6dc;box-shadow:0 0 0 2px #000, 0 0 14px rgba(120,170,230,.7);}
+  .slot .key{position:absolute;right:-2px;bottom:-2px;font-size:9px;
+    background:#4a6aaa;color:#fff;padding:1px 4px;border:1px solid #000;
+    letter-spacing:.05em;}
+  .slot .count{position:absolute;left:-2px;top:-2px;font-size:9px;
+    background:#0a1428;color:#ffd770;padding:1px 4px;border:1px solid #000;}
+
+  /* damage vignette */
+  .damage-vig{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 35%, rgba(180,30,50,.75) 100%);
+    opacity:0;transition:opacity .25s;mix-blend-mode:screen;}
+  .damage-vig.show{opacity:1;}
+
+  /* danger pulse vignette (when chased) */
+  .danger-vig{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 25%, rgba(110,30,30,.55) 100%);
+    opacity:0;mix-blend-mode:screen;}
+  .danger-vig.show{animation:dangerPulse 1.1s ease-in-out infinite;}
+  @keyframes dangerPulse{0%,100%{opacity:.25;}50%{opacity:.85;}}
+
+  /* start menu */
+  .start{position:fixed;inset:0;display:grid;place-items:center;z-index:25;
+    background:radial-gradient(ellipse at center, #0a1228 0%, #000 80%);}
+  .start.hide{display:none;}
+  .start-card{background:#0a1022;padding:30px 50px;text-align:center;
+    border:3px solid #4a6aaa;color:#cfd8e8;
+    box-shadow:0 0 0 6px #000, 0 0 80px rgba(80,130,210,.45);}
+  .start-card h1{font-size:46px;letter-spacing:.18em;text-transform:uppercase;
+    color:#7aa6dc;text-shadow:4px 4px 0 #000, 0 0 24px rgba(100,160,230,.7);
+    margin-bottom:6px;line-height:1;}
+  .start-card .sub{color:#7888a8;font-size:12px;letter-spacing:.32em;
+    text-transform:uppercase;margin-bottom:18px;}
+  .start-card p{margin:0 0 18px;line-height:1.7;font-size:13px;
+    letter-spacing:.06em;color:#90a0c0;}
+  .keys{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;
+    margin-bottom:20px;font-size:11px;letter-spacing:.1em;color:#90a0c0;}
+  .keys span{display:inline-flex;align-items:center;gap:4px;}
+  .keys kbd{background:#4a6aaa;color:#fff;padding:3px 8px;font-family:inherit;
+    font-weight:900;box-shadow:0 3px 0 #1a2c5c;font-size:11px;}
+  .start-card button{border:none;cursor:pointer;font-family:inherit;
+    font-weight:900;letter-spacing:.18em;text-transform:uppercase;
+    background:#4a6aaa;color:#fff;padding:14px 40px;font-size:14px;
+    box-shadow:0 5px 0 #1a2c5c;}
+  .start-card button:hover{transform:translateY(-1px);}
+
+  /* death / win */
+  .end-overlay{position:fixed;inset:0;background:#000;opacity:0;
+    pointer-events:none;z-index:18;transition:opacity .4s;}
+  .end-overlay.show{opacity:1;pointer-events:auto;}
+  .end-overlay .msg{position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);font-size:52px;
+    letter-spacing:.3em;text-transform:uppercase;font-weight:900;
+    text-shadow:4px 4px 0 #000;text-align:center;}
+  .end-overlay.death .msg{color:#d44a4a;}
+  .end-overlay.win .msg{color:#7adcaa;}
+  .end-overlay .msg .small{display:block;font-size:14px;color:#90a0c0;
+    letter-spacing:.18em;margin-top:14px;}
+  .end-overlay button{margin-top:30px;border:none;cursor:pointer;
+    font-family:inherit;font-weight:900;letter-spacing:.18em;
+    text-transform:uppercase;background:#4a6aaa;color:#fff;
+    padding:12px 30px;font-size:13px;box-shadow:0 5px 0 #1a2c5c;}
+
+  /* pickup pop */
+  .pop{position:absolute;pointer-events:none;font-weight:900;color:#ffd770;
+    text-shadow:2px 2px 0 #000;font-size:18px;letter-spacing:.12em;
+    animation:pop 1.4s ease-out forwards;}
+  @keyframes pop{0%{transform:translate(-50%,0);opacity:0}
+    20%{opacity:1}100%{transform:translate(-50%,-80px);opacity:0}}
+
+  /* footstep wave (visual whisper) */
+  .stalker-cue{position:absolute;left:50%;bottom:200px;transform:translateX(-50%);
+    color:#aa6a8a;font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    opacity:0;transition:opacity .4s;text-shadow:2px 2px 0 #000;}
+  .stalker-cue.show{opacity:.9;}
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="top">
+      <div class="stat"><span class="key-icon"></span><span>&nbsp;<span id="keys">0</span>&nbsp;/&nbsp;3</span></div>
+      <div class="right">
+        <div class="stat hearts" id="hearts"></div>
+        <div class="noise-wrap"><span>Noise</span><div class="noise-bar"><div class="noise-fill" id="noise-fill"></div></div></div>
+      </div>
+    </div>
+
+    <div class="reticle"></div>
+    <div class="hidden-ind" id="hidden-ind">⌐ Hidden ⌐ &nbsp;<span style="opacity:.6">Stay still</span></div>
+    <div class="hint" id="hint">Find 3 keys · escape through the front door</div>
+    <div class="stalker-cue" id="cue">…footsteps…</div>
+    <div class="damage-vig" id="dmg-vig"></div>
+    <div class="danger-vig" id="danger-vig"></div>
+
+    <div class="hotbar" id="hotbar">
+      <div class="slot equipped" id="slot-flashlight" title="Flashlight">
+        <svg viewBox="0 0 24 24" width="28" height="28">
+          <rect x="6" y="9" width="10" height="8" rx="1" fill="#3a4a6a" stroke="#0a1020" stroke-width="1"/>
+          <polygon points="16,9 22,5 22,21 16,17" fill="#ffe9a0" stroke="#0a1020" stroke-width="1" opacity=".9"/>
+          <rect x="4" y="11" width="3" height="4" fill="#1a2438" stroke="#0a1020" stroke-width="1"/>
+        </svg>
+        <span class="key">F</span>
+      </div>
+      <div class="slot" id="slot-keys" title="Keys">
+        <svg viewBox="0 0 24 24" width="28" height="28">
+          <circle cx="8" cy="12" r="4" fill="none" stroke="#ffd770" stroke-width="2"/>
+          <rect x="11" y="11" width="10" height="2" fill="#ffd770"/>
+          <rect x="17" y="13" width="2" height="3" fill="#ffd770"/>
+          <rect x="20" y="13" width="2" height="3" fill="#ffd770"/>
+        </svg>
+        <span class="key">K</span>
+        <span class="count" id="keys-count">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pops" style="position:fixed;inset:0;pointer-events:none;z-index:5;"></div>
+
+  <div class="end-overlay death" id="death">
+    <div class="msg">Caught<span class="small">Press R to try again</span>
+      <div><button id="death-retry">Try Again</button></div>
+    </div>
+  </div>
+  <div class="end-overlay win" id="win">
+    <div class="msg">Escaped<span class="small">You made it out before dawn</span>
+      <div><button id="win-retry">Play Again</button></div>
+    </div>
+  </div>
+
+  <div class="start" id="start">
+    <div class="start-card">
+      <h1>Nightfall<br/>Manor</h1>
+      <div class="sub">First Person · Escape</div>
+      <p>The door is locked. Three keys are hidden through the rooms.<br/>
+        Someone else lives here. Don't let them catch you.<br/>
+        <span style="opacity:.7">Step into a wardrobe to hide. Sprint costs noise.</span></p>
+      <div class="keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>Shift</kbd> Sprint</span>
+        <span><kbd>Mouse</kbd> Look</span>
+        <span><kbd>E</kbd> Pick up / Hide</span>
+        <span><kbd>F</kbd> Flashlight</span>
+      </div>
+      <button id="begin">Enter the Manor</button>
+    </div>
+  </div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module" src="nightfallManor.js"></script>
+</body>
+</html>
