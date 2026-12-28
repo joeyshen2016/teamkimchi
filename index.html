@@ -5,8 +5,8 @@
 <title>Team Kimchi — Games</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;font-family:'Courier New',ui-monospace,monospace;
-    background:#08060a;color:#e8d8c0;overflow:hidden;}
+  html,body{min-height:100%;font-family:'Courier New',ui-monospace,monospace;
+    background:#08060a;color:#e8d8c0;overflow-x:hidden;}
   body{display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:radial-gradient(ellipse at center,#1a0a14 0%,#000 80%);
     padding:40px 20px;}
@@ -40,13 +40,19 @@
   .card.cool .play{background:#4a6aaa;}
   .glyph{position:absolute;right:-20px;bottom:-30px;font-size:160px;
     opacity:.06;font-weight:900;letter-spacing:-.05em;}
+  a.card.toxic{border-color:#7a6a1a;box-shadow:0 0 0 4px #000,0 8px 0 #4a3e06;}
+  a.card.toxic:hover{box-shadow:0 0 0 4px #000,0 12px 0 #4a3e06,0 0 40px rgba(230,200,60,.3);}
+  .card.toxic h2{color:#e8d26a;}
+  .card.toxic .tag{color:#a89a5a;}
+  .card.toxic p{color:#c8b880;}
+  .card.toxic .play{background:#b8961a;}
   footer{margin-top:40px;color:#5a4a3a;font-size:11px;letter-spacing:.18em;
     text-transform:uppercase;text-align:center;}
 </style>
 </head>
 <body>
   <h1>Team Kimchi</h1>
-  <div class="sub">Two First-Person Games</div>
+  <div class="sub">Three Games</div>
 
   <div class="grid">
     <a class="card" href="boulderDodge/boulderDodge.html">
@@ -62,6 +68,14 @@
       <h2>Nightfall Manor</h2>
       <div class="tag">Escape · Stealth</div>
       <p>The door is locked. Three keys are hidden through the rooms. Don't let the resident catch you.</p>
+      <span class="play">Play ▸</span>
+    </a>
+
+    <a class="card toxic" href="tunnelWalk/tunnelWalk.html">
+      <div class="glyph">▥</div>
+      <h2>Tunnel Walk</h2>
+      <div class="tag">3D Horror · Exploration</div>
+      <p>A grey hall with five doors. Mazes, flooded pool rooms, sunny hills, a playhouse and a hallway chase, each with something hunting you.</p>
       <span class="play">Play ▸</span>
     </a>
   </div>
